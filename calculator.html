@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Банк Онлайн — Кредитные калькуляторы</title>
+<style>
+  body { font-family: Arial, sans-serif; margin:0; background:#f2f6fb; color:#1c2b3a; }
+  header { background:#0b4f9c; color:#fff; padding:18px 24px; font-size:22px; font-weight:bold; }
+  main { max-width:760px; margin:24px auto; background:#fff; padding:24px; border-radius:12px; box-shadow:0 4px 14px rgba(0,0,0,.08); }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+  .tabs button { padding:10px 14px; border:1px solid #0b4f9c; background:#fff; color:#0b4f9c; border-radius:8px; cursor:pointer; font-size:15px; }
+  .tabs button.active { background:#0b4f9c; color:#fff; }
+  .form label { display:block; margin-bottom:12px; font-size:15px; }
+  .form input { width:100%; padding:10px; margin-top:4px; border:1px solid #b7c4d4; border-radius:8px; font-size:16px; box-sizing:border-box; }
+  .btn { background:#0b4f9c; color:#fff; border:none; padding:12px 20px; border-radius:8px; font-size:16px; cursor:pointer; }
+  .result { background:#eaf2fc; padding:16px; border-radius:10px; margin:18px 0; }
+  .result p { margin:6px 0; font-size:17px; }
+  .email { display:flex; gap:8px; flex-wrap:wrap; }
+  .email input { flex:1; min-width:200px; padding:10px; border:1px solid #b7c4d4; border-radius:8px; }
+  .admin { max-width:760px; margin:0 auto 30px; background:#fff; padding:20px; border-radius:12px; box-shadow:0 4px 14px rgba(0,0,0,.08); }
+  table { width:100%; border-collapse:collapse; margin-top:10px; font-size:14px; }
+  th, td { border:1px solid #cfd8e3; padding:8px; text-align:left; }
+  th { background:#eaf2fc; }
+  @media (max-width: 600px) { main,.admin { margin:12px; padding:16px; } }
+</style>
+</head>
+<body>
+<header>Банк Онлайн — Кредитные калькуляторы</header>
+<main>
+  <div class="tabs">
+    <button id="btn-mortgage" class="active" onclick="setType('mortgage')">Ипотека (9.6%)</button>
+    <button id="btn-auto" onclick="setType('auto')">Автокредит (3.5%)</button>
+    <button id="btn-consumer" onclick="setType('consumer')">Потребительский (14.5%)</button>
+  </div>
+
+  <div class="form">
+    <label>Стоимость, руб.
+      <input id="cost" type="number" value="2000000">
+    </label>
+    <label>Первоначальный взнос, руб.
+      <input id="down" type="number" value="500000">
+    </label>
+    <label>Срок, лет
+      <input id="years" type="number" value="20">
+    </label>
+    <button class="btn" onclick="calc()">Рассчитать</button>
+  </div>
+
+  <div class="result" id="result">
+    <h3>Результаты расчета</h3>
+    <p>Ставка: <b id="rateLabel">9.6% годовых</b></p>
+    <p>Сумма кредита: <b id="loan">1 500 000 руб.</b></p>
+    <p>Ежемесячный платеж: <b id="monthly">14 080 руб.</b></p>
+    <p>Необходимый доход: <b id="income">35 200 руб.</b></p>
+  </div>
+
+  <div class="email">
+    <input id="email" type="email" placeholder="Ваш e-mail">
+    <button class="btn" onclick="sendEmail()">Отправить результаты на почту</button>
+  </div>
+</main>
+
+<section class="admin">
+  <h3>Админ-панель (управление калькуляторами и результатами)</h3>
+  <p><button class="btn">+ Добавить калькулятор</button></p>
+  <table>
+    <tr><th>Калькулятор</th><th>Ставка</th><th>Действия</th></tr>
+    <tr><td>Ипотека</td><td>9.6%</td><td>Редактировать / Удалить</td></tr>
+    <tr><td>Автокредит</td><td>3.5%</td><td>Редактировать / Удалить</td></tr>
+    <tr><td>Потребительский</td><td>14.5%</td><td>Редактировать / Удалить</td></tr>
+  </table>
+  <h4>Результаты расчетов пользователей</h4>
+  <table>
+    <tr><th>Пользователь</th><th>Тип</th><th>Сумма кредита</th><th>Платеж</th></tr>
+    <tr><td>client@mail.ru</td><td>Ипотека</td><td>1 500 000</td><td>14 080</td></tr>
+    <tr><td>user@mail.ru</td><td>Автокредит</td><td>700 000</td><td>20 500</td></tr>
+  </table>
+</section>
+
+<script>
+let currentType = 'mortgage';
+const rates = { mortgage: 9.6, auto: 3.5, consumer: 14.5 };
+
+function setType(type) {
+  currentType = type;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-' + type).classList.add('active');
+  document.getElementById('rateLabel').textContent = rates[type].toFixed(1) + '% годовых';
+  calc();
+}
+
+function calc() {
+  const cost = parseFloat(document.getElementById('cost').value) || 0;
+  const down = parseFloat(document.getElementById('down').value) || 0;
+  const years = parseFloat(document.getElementById('years').value) || 0;
+  const rate = rates[currentType];
+
+  const loan = Math.max(0, cost - down);
+  const monthlyRate = rate / 12 / 100;
+  const months = years * 12;
+
+  let monthly = 0;
+  if (loan > 0 && monthlyRate > 0 && months > 0) {
+    const totalRate = Math.pow(1 + monthlyRate, months);
+    monthly = loan * monthlyRate * totalRate / (totalRate - 1);
+  }
+  const income = monthly * 2.5;
+
+  document.getElementById('loan').textContent = Math.round(loan).toLocaleString('ru-RU') + ' руб.';
+  document.getElementById('monthly').textContent = Math.round(monthly).toLocaleString('ru-RU') + ' руб.';
+  document.getElementById('income').textContent = Math.round(income).toLocaleString('ru-RU') + ' руб.';
+}
+
+function sendEmail() {
+  const email = document.getElementById('email').value;
+  if (!email) { alert('Укажите e-mail'); return; }
+  alert('Результаты расчета отправлены на ' + email + ' (демо-режим)');
+}
+calc();
+</script>
+</body>
+</html>
